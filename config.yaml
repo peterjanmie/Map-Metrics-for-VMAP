@@ -1,0 +1,53 @@
+# Vmap Growth – cấu hình
+# Đường dẫn tương đối tính từ thư mục chứa file này.
+
+data_dir: data
+db: data/vmapgrowth.duckdb
+
+regions:
+  # GeoJSON ranh giới tỉnh (mỗi feature cần properties: code, name).
+  # Nếu file chưa có, lệnh `init` sẽ tự trích từ file pbf OSM (boundary=administrative, admin_level=4).
+  provinces_geojson: data/regions/provinces.geojson
+  # Xã/phường (admin_level=6 trong OSM sau sắp xếp 2025); `init` tự trích nếu chưa có.
+  communes_geojson: data/regions/communes.geojson
+  # Polygon vùng trích Việt Nam của Geofabrik, dùng để loại tỉnh của nước láng giềng khi tự trích.
+  country_poly_url: https://download.geofabrik.de/asia/vietnam.poly
+
+osm:
+  pbf: data/osm/vietnam-latest.osm.pbf
+  # Bỏ trống để dùng URL ghi trong header file pbf (Geofabrik có sẵn).
+  replication_url: ""
+
+vmap:
+  enabled: true
+  # Cách lấy dữ liệu VMAP hằng ngày:
+  #   changesets  – quét changeset đã đóng qua API v0.6 rồi áp vào file pbf nền (cần base pbf)
+  #   replication – thư mục replication kiểu OSM (state.txt + .osc.gz), giống Geofabrik
+  #   pbf_dir     – thư mục chứa file pbf hằng ngày (tên file có ngày, vd vmap_20261203.osm.pbf)
+  mode: changesets
+  pbf: data/vmap/vmap.osm.pbf              # file pbf nền, dùng cho changesets / replication
+  base_timestamp: "2026-12-04T05:00:46Z"   # thời điểm file nền phản ánh (lấy từ header pbf)
+  # OSM production của VMAP (đọc không cần token, phải bật VPN công ty). Ngừng đồng bộ từ OSM ngày 2026-11-05.
+  api_base: https://osm.vmaps.vn/api/0.6
+  token_env: VMAP_TOKEN                    # tên biến môi trường chứa Bearer token (hiện không cần)
+  history_start: "2026-11-05"              # dựng lại lịch sử VMAP từ ngày này (ngừng đồng bộ OSM) bằng cách hoàn tác changeset
+  assume_osm_before_history: true          # trước mốc đó VMAP còn đồng bộ từ OSM → coi VMAP = OSM
+  exclude_users: []                        # user không tính (vd. tài khoản sync), để trống = tính hết
+  replication_url: ""
+  pbf_dir: ""
+  pbf_glob: "*.pbf"
+
+backfill:
+  enabled: true            # tự lấy lịch sử OSM qua ohsome trong lần chạy hằng ngày, tới khi đủ (xem backfill.py)
+  start: "2025-01-01"
+  interval: P1W
+
+feed:
+  keep_days: 30            # giữ change feed bao nhiêu ngày
+
+snapshots:
+  keep: 10                 # số snapshot ID đường giữ lại cho mỗi nguồn
+
+server:
+  host: 127.0.0.1
+  port: 8787

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vmap Growth — Map metrics</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9eaea;font-family:"Source Sans Pro","Segoe UI",system-ui,sans-serif;color:#222;font-size:13px}
+.app{max-width:1200px;margin:16px auto;background:#f6f7f7;box-shadow:0 1px 4px rgba(0,0,0,.15);position:relative}
+.top{display:flex;align-items:center;background:#0d0d0d;color:#fff;height:48px;padding:0 14px}
+.top .logo{font-size:19px;font-weight:600}
+.top .logo b{color:#8bd34a;font-weight:600}
+.top nav{margin-left:auto;display:flex;gap:28px}
+.top nav a{color:#fff;font-size:12.5px;cursor:pointer;text-decoration:none}
+.top nav a:hover{color:#8bd34a}
+.bar{display:flex;align-items:center;height:40px;padding:0 10px;background:#fff;border-bottom:1px solid #e3e3e3;gap:10px}
+.tabs{display:flex}
+.tabs button{font:inherit;font-size:11.5px;color:#999;background:#fff;border:1px solid #ddd;padding:4px 9px;cursor:pointer;margin-right:-1px}
+.tabs button.on{color:#222;background:#f4f4f4;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.dates{display:flex;align-items:center;margin-left:30px;flex:1}
+.dates input{font:inherit;font-size:11.5px;color:#444;border:0;background:transparent;width:120px;text-align:center;cursor:pointer}
+.dates span{margin:0 40px;color:#444}
+.loc{color:#1e9bb5;font-size:12px;cursor:pointer;flex:1;text-align:center}
+.loc:hover{text-decoration:underline}
+.units{display:flex}
+.units button{font:inherit;font-size:11.5px;color:#999;background:transparent;border:1px solid transparent;padding:6px 18px;cursor:pointer}
+.units button.on{color:#222;border-color:#ddd;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.picker{display:none;align-items:stretch;height:40px;background:#fff;border-bottom:1px solid #e3e3e3}
+.picker select{font:inherit;font-size:12px;border:0;border-right:1px solid #e3e3e3;background:#fff;padding:0 10px;flex:1;min-width:0;color:#333;cursor:pointer}
+.picker select.ph{background:#e9eaea;color:#888;margin:6px 4px;border:0;border-radius:2px}
+.picker .done{flex:1.1;margin:4px 6px;border:0;background:#5cb85c;color:#fff;font:inherit;font-size:12px;cursor:pointer;border-radius:2px}
+.picker .back{flex:1;border:0;background:#fff;font:inherit;font-size:12px;cursor:pointer}
+.picking .picker{display:flex}.picking .bar{display:none}
+.shade{display:none;position:absolute;left:0;right:0;top:88px;bottom:0;background:rgba(20,20,20,.55);z-index:20}
+.picking .shade{display:block}
+.body{display:grid;grid-template-columns:190px 1fr;min-height:620px}
+.side{border-right:2px solid #d8d8d8;margin:10px 0;height:600px;overflow-y:auto}
+.side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:#c9c9c9;border-radius:3px}
+.side h5{margin:12px 10px;color:#1e9bb5;font-size:12px;font-weight:600;letter-spacing:.4px}
+.mt{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-top:1px solid #ececec;font-size:11.5px;cursor:pointer;position:relative}
+.mt:hover{background:#efefef}
+.mt.on{color:#9a9a9a}
+.q{width:13px;height:13px;border-radius:50%;background:#111;color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.q:hover{background:#1e9bb5}
+/* popup định nghĩa metric (kiểu Telenav) */
+.def{display:none;position:absolute;left:190px;right:180px;top:96px;z-index:40;background:#f9f9f9;border:1px solid #cfcfcf;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:14px 16px 16px;font-size:11.5px;color:#222;max-height:560px;overflow:auto}
+.def.open{display:block}
+.def h4{margin:0 0 14px;font-size:13.5px;font-weight:600}
+.def p{margin:0 0 14px;line-height:1.5}
+.def .x{float:right;cursor:pointer;font-size:16px;color:#888;margin-top:-4px}
+.def table{width:100%;border-collapse:collapse;border:1px solid #cfcfcf;background:#fff}
+.def th{text-align:left;font-weight:600;padding:7px 8px;border:1px solid #d9d9d9;background:#fff}
+.def td{padding:6px 8px;border-left:1px solid #d9d9d9;border-right:1px solid #d9d9d9;vertical-align:top;line-height:1.45}
+.def tr.g1 td{border-top:1px solid #e6e6e6}
+.def tr.or td{background:#c6f5b7;text-align:center;font-weight:600;padding:2px;font-size:10.5px;border-top:0}
+.def td.and{color:#888}
+.main{position:relative;padding:8px 20px 30px 10px}
+.ctitle{text-align:center;font-size:13.5px;margin:4px 0 2px}
+.legend{display:flex;justify-content:center;gap:22px;font-size:11.5px;color:#555;margin-bottom:2px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px;position:relative}
+.legend i::after{content:"";position:absolute;left:5px;top:-5px;width:6px;height:6px;border:1.5px solid;border-color:inherit;border-radius:50%;background:#fff}
+.empty{color:#777;text-align:center;padding:120px 20px;font-size:13px}
+#chart{position:relative;width:100%}
+#chart svg{display:block}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #ccc;padding:6px 9px;font-size:11.5px;box-shadow:0 2px 6px rgba(0,0,0,.15);display:none;white-space:nowrap;z-index:5}
+.fb{position:absolute;right:8px;top:38px;width:28px;height:32px;background:#7bc043;border-radius:2px;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.foot{display:flex;justify-content:space-between;font-size:10.5px;color:#555;padding:6px 16px 10px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal .box{background:#fff;width:min(980px,94vw);max-height:84vh;overflow:auto;padding:18px 22px;border-radius:3px}
+.modal h3{margin:0 0 4px;font-size:16px}
+.modal p{color:#666;margin:0 0 12px}
+.modal table{width:100%;border-collapse:collapse;font-size:12px}
+.modal th{text-align:left;border-bottom:1px solid #ccc;padding:6px;color:#555;font-weight:600;position:sticky;top:0;background:#fff}
+.modal td{border-bottom:1px solid #eee;padding:5px 6px}
+.modal td.n{text-align:right;font-variant-numeric:tabular-nums}
+.modal .x{float:right;cursor:pointer;font-size:18px;color:#888}
+.modal a{color:#1e9bb5}
+.ok{color:#2e7d32}.err{color:#c62828}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <div class="logo">Map metrics for <b>VMAP</b></div>
+    <nav><a data-modal="about">About</a><a id="dl">Download Data</a><a data-modal="improve" id="impLink">ImproveVMAP</a></nav>
+  </div>
+  <div class="bar">
+    <div class="tabs" id="gran">
+      <button data-v="quarter">Quarterly</button><button data-v="month">Monthly</button><button data-v="week" class="on">Weekly</button><button data-v="day">Daily</button>
+    </div>
+    <div class="dates"><input type="date" id="d0"><span>-</span><input type="date" id="d1"></div>
+    <div class="loc" id="loc">Vietnam</div>
+    <div class="units" id="units"><button data-v="km" class="on">Kilometers</button><button data-v="mi">Miles</button></div>
+  </div>
+  <div class="picker">
+    <select id="pCountry"><option>Vietnam</option></select>
+    <select id="pProv"></select>
+    <select id="pComm"><option value="">All communes / wards</option></select>
+    <select class="ph" disabled><option>Choose a metro...</option></select>
+    <button class="done" id="done">Done</button>
+    <button class="back" id="back">Go back</button>
+  </div>
+  <div class="shade"></div>
+  <div class="def" id="def"><span class="x" id="defX">×</span><h4 id="defT"></h4><p id="defA"></p><p id="defH"></p><table id="defR"></table></div>
+  <div class="body">
+    <div class="side"><h5>METRIC TYPES</h5><div id="metrics"></div></div>
+    <div class="main">
+      <div class="ctitle" id="ctitle"></div>
+      <div class="legend" id="legend"></div>
+      <div id="chart"></div>
+      <div class="fb" title="About / trạng thái" data-modal="about">💬</div>
+    </div>
+  </div>
+  <div class="foot"><span id="upd"></span><span>VMAP team · Vmap Growth</span></div>
+</div>
+
+<div class="modal" id="about"><div class="box"><span class="x">×</span>
+  <h3>About Vmap Growth</h3>
+  <p>So sánh tăng trưởng dữ liệu VMAP với OSM public theo ngày. Phía OSM được cập nhật bằng diff hằng ngày của Geofabrik; số liệu cũ hơn lấy từ ohsome API (cột method = ohsome). Ranh giới: 34 tỉnh/thành từ OSM. Mỗi way được gán vào tỉnh chứa điểm giữa của nó.</p>
+  <h3 style="font-size:13px;margin-top:10px">Dữ liệu hiện có</h3><table id="srcTbl"></table>
+  <h3 style="font-size:13px;margin-top:14px">Lần chạy gần nhất</h3><table id="runTbl"></table>
+</div></div>
+<div class="modal" id="improve"><div class="box"><span class="x">×</span>
+  <h3>ImproveVMAP: đường mới trên OSM</h3>
+  <p id="impSub"></p>
+  <table id="feed"></table>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={metric:'nav',region:'VN',gran:'week',unit:'km',d0:null,d1:null};
+let META=null,ROWS=[];
+const C={vmap:'#4fb89a',osm:'#f08a4b'};
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const fmtN=v=>v==null?'–':Math.round(v).toLocaleString('en-US');
+async function J(u){const r=await fetch(u);if(!r.ok)throw new Error(await r.text());return r.json()}
+
+// ---------- chart ----------
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e}
+function nice(min,max,cnt){const s0=(max-min||Math.abs(max)||1)/cnt,mag=10**Math.floor(Math.log10(s0)),e=s0/mag,step=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag;
+  const lo=Math.floor(min/step)*step,hi=Math.ceil(max/step)*step,t=[];for(let v=lo;v<=hi+step/2;v+=step)t.push(+v.toPrecision(12));return{lo,hi,t,step}}
+function tickFmt(v,step){const [d,s]=Math.abs(v)>=1e6?[1e6,' M']:Math.abs(v)>=1e3?[1e3,' K']:[1,''];const dec=Math.max(0,-Math.floor(Math.log10(step/d)+1e-9));return (v/d).toFixed(Math.min(dec,3))+s}
+
+function draw(){
+  const m=META.metrics.find(x=>x.id===S.metric),isLen=m.unit==='km',k=isLen&&S.unit==='mi'?0.621371:1;
+  const per={quarter:'quarter',month:'month',week:'week',day:'day'}[S.gran];
+  const reg=regName(S.region);
+  $('ctitle').textContent=`Total ${m.name}${/s$/.test(m.name)?'':'s'} per ${per} in ${reg}`;
+  const host=$('chart');host.innerHTML='';
+  const rows=ROWS.map(r=>({date:r.date,vmap:r.vmap==null?null:r.vmap*k,osm:r.osm==null?null:r.osm*k}));
+  const sers=[['vmap','VMAP'],['osm','OSM']].filter(([key])=>rows.some(r=>r[key]!=null)).map(([key,name])=>({key,name,c:C[key]}));
+  $('legend').innerHTML=sers.map(s=>`<span><i style="border-color:${s.c}"></i>${s.name}</span>`).join('');
+  if(!rows.length||!sers.length){host.innerHTML='<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>';return}
+  const n=rows.length,W=host.clientWidth,H=540,mg={l:78,r:30,t:16,b:70};
+  const svg=el('svg',{width:W,height:H},host);const tip=document.createElement('div');tip.className='tip';host.appendChild(tip);
+  const all=rows.flatMap(r=>sers.map(s=>r[s.key])).filter(v=>v!=null);
+  const mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.06||mx*.02||1,T=nice(mn-pad,mx+pad,6);
+  const x=i=>mg.l+18+(n<2?(W-mg.l-mg.r-36)/2:i*(W-mg.l-mg.r-36)/(n-1)),y=v=>mg.t+(T.hi-v)*(H-mg.t-mg.b)/(T.hi-T.lo);
+  el('line',{x1:mg.l,x2:mg.l,y1:mg.t,y2:H-mg.b,stroke:'#333'},svg);
+  el('line',{x1:mg.l,x2:W-mg.r,y1:H-mg.b,y2:H-mg.b,stroke:'#333'},svg);
+  for(const t of T.t){const yy=y(t);el('line',{x1:mg.l-5,x2:mg.l,y1:yy,y2:yy,stroke:'#333'},svg);
+    el('text',{x:mg.l-9,y:yy+4,'text-anchor':'end','font-size':10.5,fill:'#333'},svg).textContent=tickFmt(t,T.step)}
+  el('text',{'font-size':11,fill:'#333','text-anchor':'middle',transform:`translate(${mg.l-58},${(mg.t+H-mg.b)/2}) rotate(-90)`},svg).textContent=isLen?(S.unit==='km'?'Kilometers':'Miles'):'Count';
+  const step=Math.max(1,Math.ceil(n/Math.floor((W-mg.l-mg.r)/24)));
+  for(let i=n-1;i>=0;i-=step){const xx=x(i);el('line',{x1:xx,x2:xx,y1:H-mg.b,y2:H-mg.b+4,stroke:'#333'},svg);
+    el('text',{'font-size':10,fill:'#333','text-anchor':'end',transform:`translate(${xx+3},${H-mg.b+12}) rotate(-50)`},svg).textContent=rows[i].date}
+  const mk=n<=120;
+  for(const s of sers){
+    let d='',pen=false;rows.forEach((r,i)=>{const v=r[s.key];if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1);pen=true});
+    el('path',{d,fill:'none',stroke:s.c,'stroke-width':1.6},svg);
+    if(mk)rows.forEach((r,i)=>{if(r[s.key]!=null)el('circle',{cx:x(i),cy:y(r[s.key]),r:3.2,fill:'#fff',stroke:s.c,'stroke-width':1.3},svg)});
+  }
+  const cross=el('line',{y1:mg.t,y2:H-mg.b,stroke:'#bbb','stroke-dasharray':'3 3',visibility:'hidden'},svg);
+  const hd=sers.map(s=>el('circle',{r:5,fill:s.c,stroke:'#fff','stroke-width':2,visibility:'hidden'},svg));
+  const ov=el('rect',{x:mg.l,y:mg.t,width:W-mg.l-mg.r,height:H-mg.t-mg.b,fill:'transparent'},svg);
+  const u=isLen?(S.unit==='km'?' km':' mi'):'';
+  ov.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=e.clientX-r.left;
+    const i=n<2?0:Math.max(0,Math.min(n-1,Math.round((px-mg.l-18)/((W-mg.l-mg.r-36)/(n-1)))));
+    cross.setAttribute('x1',x(i));cross.setAttribute('x2',x(i));cross.setAttribute('visibility','visible');
+    sers.forEach((s,j)=>{const v=rows[i][s.key];hd[j].setAttribute('visibility',v==null?'hidden':'visible');if(v!=null){hd[j].setAttribute('cx',x(i));hd[j].setAttribute('cy',y(v))}});
+    const R=rows[i],prev=rows[i-1];
+    let h=`<div style="color:#777;margin-bottom:3px">${R.date}</div>`;
+    for(const s of sers){const v=R[s.key],dv=prev&&prev[s.key]!=null&&v!=null?v-prev[s.key]:null;
+      h+=`<div><span style="color:${s.c}">●</span> ${s.name}: <b>${fmtN(v)}${u}</b>${dv!=null?` <span style="color:#777">(${dv>=0?'+':''}${fmtN(dv)})</span>`:''}</div>`}
+    if(R.vmap!=null&&R.osm)h+=`<div style="color:#777;margin-top:3px">VMAP / OSM: <b style="color:#222">${(R.vmap/R.osm*100).toFixed(1)}%</b></div>`;
+    tip.innerHTML=h;tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=(x(i)+14+tw>W?x(i)-14-tw:x(i)+14)+'px';tip.style.top='30px'};
+  ov.onmouseleave=()=>{cross.setAttribute('visibility','hidden');hd.forEach(h=>h.setAttribute('visibility','hidden'));tip.style.display='none'};
+}
+
+function qs(){return new URLSearchParams({metric:S.metric,region:S.region,gran:S.gran,from:S.d0,to:S.d1}).toString()}
+async function load(){try{ROWS=await J('/api/series?'+qs())}catch(e){ROWS=[];console.error(e)}draw()}
+
+// ---------- UI ----------
+function renderMetrics(){$('metrics').innerHTML=META.metrics.map(m=>`<div class="mt${m.id===S.metric?' on':''}" data-id="${m.id}">${m.name}<span class="q" data-id="${m.id}" title="Định nghĩa">?</span></div>`).join('');
+  $('metrics').querySelectorAll('.mt').forEach(d=>d.onclick=()=>{S.metric=d.dataset.id;renderMetrics();load()});
+  $('metrics').querySelectorAll('.q').forEach(q=>q.onclick=e=>{e.stopPropagation();showDef(q.dataset.id)})}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function showDef(id){const m=META.metrics.find(x=>x.id===id);
+  $('defT').textContent=m.name;$('defA').textContent=m.about;$('defH').textContent=m.how;
+  let h='<tr><th style="width:18%">Element</th><th style="width:30%">Key</th><th>Value</th></tr>';
+  m.rules.forEach((g,gi)=>{if(gi)h+='<tr class="or"><td></td><td colspan="2">OR</td></tr>';
+    g.forEach((r,ri)=>{h+=`<tr class="${ri===0&&gi===0?'':'g1'}"><td>${esc(r[0])}</td><td>${ri?'<span class="and">AND </span>':''}${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`})});
+  $('defR').innerHTML=h;$('def').classList.add('open')}
+$('defX').onclick=()=>$('def').classList.remove('open');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('def').classList.remove('open')});
+document.addEventListener('click',e=>{if(!e.target.closest('#def')&&!e.target.classList.contains('q'))$('def').classList.remove('open')});
+function regName(c){if(c==='VN')return 'Vietnam';const p=META.regions.find(r=>r.code===c);if(p)return p.name;
+  const m=(META.communes||[]).find(r=>r.code===c);if(!m)return c;const pp=META.regions.find(r=>r.code===m.province);return m.name+(pp?', '+pp.name:'')}
+function fillComm(prov,sel){const list=prov==='VN'?[]:(META.communes||[]).filter(c=>c.province===prov);
+  $('pComm').innerHTML='<option value="">All communes / wards'+(list.length?` (${list.length})`:'')+'</option>'+list.map(c=>`<option value="${c.code}">${c.name}</option>`).join('');
+  $('pComm').disabled=!list.length;$('pComm').value=sel||''}
+$('pProv').onchange=()=>fillComm($('pProv').value,'');
+function syncBar(){document.querySelectorAll('#gran button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.gran));
+  document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.unit));
+  $('d0').value=S.d0;$('d1').value=S.d1;
+  $('loc').textContent=regName(S.region)}
+function bounds(){const f=META.sources.map(s=>s.first).sort()[0],l=META.sources.map(s=>s.last).sort().slice(-1)[0];return[f,l]}
+function setRange(){const [f,l]=bounds();if(!l)return;const back={day:60,week:365,month:1100,quarter:4000}[S.gran];S.d1=l;S.d0=[f,addDays(l,-back)].sort()[1]}
+document.querySelectorAll('#gran button').forEach(b=>b.onclick=()=>{S.gran=b.dataset.v;setRange();syncBar();load()});
+document.querySelectorAll('#units button').forEach(b=>b.onclick=()=>{S.unit=b.dataset.v;syncBar();draw()});
+$('d0').onchange=e=>{S.d0=e.target.value;load()};$('d1').onchange=e=>{S.d1=e.target.value;load()};
+$('loc').onclick=()=>{const m=(META.communes||[]).find(r=>r.code===S.region);
+  $('pProv').value=m?m.province:S.region;fillComm($('pProv').value,m?m.code:'');$('app').classList.add('picking')};
+$('back').onclick=()=>$('app').classList.remove('picking');
+$('done').onclick=()=>{S.region=$('pComm').value||$('pProv').value;$('app').classList.remove('picking');syncBar();load()};
+$('dl').onclick=()=>{location.href='/api/download?'+qs()};
+document.querySelectorAll('[data-modal]').forEach(a=>a.onclick=()=>{$(a.dataset.modal).classList.add('open');if(a.dataset.modal==='improve')loadFeed()});
+document.querySelectorAll('.modal').forEach(md=>md.onclick=e=>{if(e.target===md||e.target.classList.contains('x'))md.classList.remove('open')});
+async function loadFeed(){const rows=await J('/api/feed?days=7');
+  const hasV=rows.some(r=>r.status!=='new_in_osm');
+  const ST={missing_in_vmap:'VMAP chưa có',partial:'VMAP có một phần',new_in_osm:'Mới trên OSM',unknown:'Không rõ'};
+  $('impSub').innerHTML=`${rows.length} đường mới trên OSM trong 7 ngày gần nhất · ${hasV?'đã bỏ những đường VMAP đã có (so khớp hình học, vùng đệm 15 m)':'chưa có dữ liệu VMAP nên đang liệt kê mọi đường OSM mới'} · <a href="/api/feed.geojson">Tải GeoJSON</a>`;
+  $('feed').innerHTML='<tr><th>Ngày</th><th>OSM way</th><th>Tên</th><th>highway</th><th>Dài (km)</th><th>Tỉnh</th><th>VMAP phủ</th><th>Trạng thái</th></tr>'+
+    (rows.length?rows.map(r=>`<tr><td>${r.date}</td><td><a target="_blank" href="https://www.openstreetmap.org/way/${r.way_id}">${r.way_id}</a></td><td>${r.name||'<i style="color:#999">(no name)</i>'}</td><td>${r.highway}</td><td class="n">${r.length_km.toFixed(2)}</td><td>${r.province||''}</td><td class="n">${r.coverage==null?'':Math.round(r.coverage*100)+'%'}</td><td>${ST[r.status]||r.status}</td></tr>`).join('')
+    :'<tr><td colspan="8" style="color:#888;padding:20px">Chưa có. Change feed bắt đầu có từ lần cập nhật thứ hai (cần 2 snapshot để so).</td></tr>')}
+function renderAbout(){
+  $('srcTbl').innerHTML='<tr><th>Nguồn</th><th>Từ ngày</th><th>Đến ngày</th><th>Số ngày</th></tr>'+META.sources.map(s=>`<tr><td>${s.source.toUpperCase()}</td><td>${s.first}</td><td>${s.last}</td><td>${s.days}</td></tr>`).join('');
+  $('runTbl').innerHTML='<tr><th>Lúc</th><th>Ngày dữ liệu</th><th>Nguồn</th><th>Bước</th><th>Kết quả</th><th>Giây</th><th>Ghi chú</th></tr>'+META.runs.map(r=>`<tr><td>${r.ts}</td><td>${r.date||''}</td><td>${r.source}</td><td>${r.step}</td><td class="${r.status==='ok'?'ok':'err'}">${r.status}</td><td>${r.seconds}</td><td style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${(r.message||'').replace(/"/g,'&quot;')}">${r.message||''}</td></tr>`).join('');
+  const [,l]=bounds();$('upd').textContent=l?`Dữ liệu mới nhất: ${l}`:'Chưa có dữ liệu';
+}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,100)});
+(async()=>{META=await J('/api/meta');
+  $('pProv').innerHTML='<option value="VN">All provinces</option>'+META.regions.map(r=>`<option value="${r.code}">${r.name}</option>`).join('');
+  fillComm('VN','');setRange();renderMetrics();syncBar();renderAbout();load()})();
+</script>
+</body>
+</html>

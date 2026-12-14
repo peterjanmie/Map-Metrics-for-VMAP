@@ -1,0 +1,6 @@
+# môi trường + dữ liệu sinh ra: KHÔNG đưa lên git (xem README → "Dữ liệu cần tải")
+.venv/
+__pycache__/
+*.pyc
+data/
+.DS_Store

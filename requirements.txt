@@ -1,0 +1,6 @@
+osmium>=4.0
+duckdb>=1.0
+shapely>=2.0
+numpy>=1.26
+requests
+pyyaml
